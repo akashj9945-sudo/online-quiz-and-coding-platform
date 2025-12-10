@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Login + Dashboard + Game Hub</title>
+<style>
+:root{--bg:#000;--panel:#1a1a1a;--glass:rgba(255,255,255,0.04);--gold-1:#ffd58a;--gold-2:#ffb400}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter, Arial, sans-serif;background:var(--bg);color:#fff;min-height:100vh}
+.center-wrap{max-width:1100px;margin:40px auto;padding:18px}
+.login-container{background:var(--panel);max-width:760px;padding:28px;border-radius:14px;margin:24px auto}
+.header{display:flex;align-items:center;gap:14px}
+.icon{width:60px;height:60px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#111;background:linear-gradient(145deg,var(--gold-1),var(--gold-2))}
+input{width:100%;padding:12px;margin:8px 0;border:none;border-radius:10px;font-size:15px}
+.login-btn{padding:12px 20px;background:linear-gradient(145deg,var(--gold-1),var(--gold-2));border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;color:#111}
+.dashboard{display:none;text-align:center;margin-top:18px}
+.icons{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:18px}
+.card{width:200px;height:200px;background:var(--panel);border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;cursor:pointer}
+.icon-circle{width:78px;height:78px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:#111;background:linear-gradient(145deg,var(--gold-1),var(--gold-2))}
+.card-title{font-size:18px;font-weight:800}
+#gameHub{display:none;padding:18px;max-width:1200px;margin:20px auto}
+#gameHub .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;background:var(--glass);padding:10px;border-radius:10px}
+.small{font-size:13px;color:rgba(255,255,255,0.9)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.tile{background:var(--glass);padding:14px;border-radius:12px;text-align:center;cursor:pointer}
+.tag{background:linear-gradient(90deg,var(--gold-1),var(--gold-2));padding:6px 10px;border-radius:8px;color:#111;font-weight:700;font-size:12px;margin-bottom:8px;display:inline-block}
+
+/* Modal */
+#modalWrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;z-index:2000}
+.modal{width:95%;max-width:980px;background:white;color:#111;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:1fr;transform:translateY(10px);opacity:0;transition:transform .22s,opacity .22s}
+.modal.open{transform:translateY(0);opacity:1}
+.modalLeft{ background:white; color:#111;padding:18px;background:linear-gradient(180deg,#fffdfa,#fff9e6);display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:70vh;text-align:center;}
+/* removed modalRight styles (panel removed) */
+
+.closeBtn{background:#ff6b6b;color:white;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+.whCell{width:64px;height:64px;background:white;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#111;cursor:pointer}
+.whCell.used{opacity:0.5;background:linear-gradient(135deg,var(--gold-1),var(--gold-2));color:#111}
+.whBox{width:40px;height:40px;background:white;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#111}
+.whBox.shake{animation:whShake .35s ease}
+@keyframes whShake{0%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-5px)}100%{transform:translateX(0)}}
+.wsGrid{display:grid;gap:6px;margin-top:14px}
+.wsCell{width:40px;height:40px;background:white;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#111;user-select:none}
+.wsCell.select{outline:3px solid rgba(0,0,0,0.08)}
+.wsCell.found{background:#b4edc3;color:white}
+.btn{background:#eee;padding:8px 10px;border-radius:8px;border:0;cursor:pointer}
+.centered-wrap{display:flex;flex-direction:column;align-items:center}
+.level-popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:3000}
+.level-popup-box{background:white;padding:28px 32px;border-radius:14px;color:#111;font-size:20px;font-weight:700;text-align:center;animation:pop .3s ease}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (max-width:880px){.modal{grid-template-columns:1fr}}
+.modalLeft > div { margin-left:auto; margin-right:auto; }
+
+/* Slide Animations */
+.slide-in{animation:slideIn .35s ease forwards}
+@keyframes slideIn{0%{opacity:0;transform:translateX(40px)}100%{opacity:1;transform:translateX(0)}}
+.slide-out{animation:slideOut .35s ease forwards}
+@keyframes slideOut{0%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(40px)}}
+
+/* Larger answer tiles */
+.whBox{width:56px;height:56px;font-size:22px}
+.whCell{width:72px;height:72px;font-size:26px}
+
+/* Floating reward */
+.rewardFloat{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;font-weight:800;color:#ffb400;animation:rewardAnim .9s ease forwards;pointer-events:none;z-index:5000}
+@keyframes rewardAnim{0%{opacity:0;transform:translate(-50%,-20px) scale(.7)}30%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,40px) scale(.4)}}
+/* Streak float */
+.streakFloat{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font-size:20px;font-weight:800;color:#00c853;animation:rewardAnim .9s ease forwards;pointer-events:none;z-index:5000}
+
+/* Correct / wrong sounds */
+@keyframes correctPulse{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+.correct-anim{animation:correctPulse .3s ease}
+@keyframes wrongShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.wrong-anim{animation:wrongShake .3s ease}
+
+.ripple{animation:rip .32s ease}
+@keyframes rip{0%{transform:scale(1)}50%{transform:scale(.88)}100%{transform:scale(1)}}
+.fab-button{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,0.12);border:0;cursor:pointer;transition:transform .18s ease, box-shadow .18s ease, opacity .18s ease}
+.fab-button:hover{transform:translateY(-6px);box-shadow:0 14px 28px rgba(0,0,0,0.18)}
+.shake{animation:shakeIt .32s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shakeIt{10%{transform:translateX(-6px)}30%{transform:translateX(6px)}50%{transform:translateX(-4px)}70%{transform:translateX(4px)}90%{transform:translateX(0)}}
+
+/* make sure the floating buttons are above modal content */
+#whBackCorner,#whResetCorner{pointer-events:auto}
+
+/* QUIZ OVERLAY (CodeQuest Option A) */
+.cq-quiz-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  background: radial-gradient(circle at top, rgba(7,16,42,0.9), rgba(1,2,8,0.96));
+}
+.cq-quiz-card {
+  width: min(92vw, 760px);
+  max-height: 85vh;
+  background: #050816;
+  border-radius: 24px;
+  padding: 18px 18px 16px;
+  box-shadow: 0 20px 45px rgba(0,0,0,0.75);
+  border: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  flex-direction: column;
+}
+.cq-quiz-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 10px;
+}
+.cq-quiz-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.cq-quiz-close {
+  border-radius: 999px;
+  border: none;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+}
+.cq-quiz-body {
+  overflow: auto;
+  padding-top: 4px;
+}
+.cq-level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
+  gap: 10px;
+}
+.cq-level-card {
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: rgba(9,16,40,0.96);
+  border: 1px solid rgba(255,255,255,0.08);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.1s ease, opacity 0.1s ease;
+}
+.cq-level-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(6,193,255,0.5);
+  box-shadow: 0 10px 26px rgba(0,0,0,0.7);
+}
+.cq-level-locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.cq-level-locked:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: rgba(255,255,255,0.08);
+}
+.cq-level-title {
+  font-weight: 700;
+  font-size: 13px;
+}
+.cq-level-sub {
+  font-size: 12px;
+  color: #98a2c6;
+}
+.cq-level-meta {
+  font-size: 11px;
+  color: #7f8ab0;
+}
+.cq-level-lock {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.cq-quiz-meta {
+  font-size: 12px;
+  color: #98a2c6;
+  margin-bottom: 6px;
+}
+.cq-quiz-question {
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+.cq-quiz-textarea {
+  width: 100%;
+  min-height: 110px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: #020517;
+  color: #e9f0ff;
+  padding: 9px 10px;
+  font-size: 14px;
+  resize: vertical;
+}
+.cq-quiz-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.cq-quiz-msg {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.cq-quiz-lecture {
+  margin-top: 10px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: rgba(6,193,255,0.09);
+  border: 1px solid rgba(6,193,255,0.4);
+  font-size: 13px;
+}
+.cq-quiz-lecture a {
+  color: #b9e4ff;
+  text-decoration: underline;
+}
+</style>
+
+<!-- CodeMirror 5 for Java syntax highlighting -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+
+
+<style>
+  .grid {
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .card {
+    width: 220px;
+    height: 250px;
+    border-radius: 20px;
+    background: #1c1c1c;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  .card:hover { transform: scale(1.05); }
+</style>
+
+</head>
+<body>
+<div class="center-wrap">
+  <!-- LOGIN -->
+  <div class="login-container" id="loginBox" aria-live="polite">
+    <div class="header">
+      <div class="icon">G</div>
+      <div>
+        <div style="font-size:22px;font-weight:800">Online Quiz & Coding Platform</div>
+        <div style="font-size:13px;opacity:.85">Premium Gold Edition</div>
+      </div>
+    </div>
+    <label for="loginEmail" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Email</label>
+    <input id="loginEmail" type="email" placeholder="Email" autocomplete="username">
+    <label for="loginPass" style="display:block;margin-top:8px;font-weight:600;font-size:13px;opacity:.9">Password</label>
+    <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
+    <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+      <button class="login-btn" id="loginBtn">Login</button>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:13px;">
+      <button id="goRegister" style="background:none;border:none;color:#ffd58a;cursor:pointer;padding:0;">New user? Register</button>
+      <span style="opacity:.4">|</span>
+      <button id="goForgot" style="background:none;border:none;color:#ffd58a;cursor:pointer;padding:0;">Forgot password?</button>
+    </div>
+    <div id="loginMsg" style="margin-top:8px;font-size:13px;color:#ffd58a"></div>
+  </div>
+
+  <!-- REGISTER -->
+  <div class="login-container" id="registerBox" style="display:none;margin-top:24px;" aria-live="polite">
+    <div class="header">
+      <div class="icon">R</div>
+      <div>
+        <div style="font-size:22px;font-weight:800">Create your account</div>
+        <div style="font-size:13px;opacity:.85">Join the Online Quiz & Coding Platform</div>
+      </div>
+    </div>
+    <div>
+      <label for="regName" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Name</label>
+      <input id="regName" type="text" placeholder="Your name" autocomplete="name">
+      <label for="regEmail" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Email</label>
+      <input id="regEmail" type="email" placeholder="Email" autocomplete="email">
+      <label for="regPass" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Password</label>
+      <input id="regPass" type="password" placeholder="Password" autocomplete="new-password">
+      <label for="regPass2" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Confirm Password</label>
+      <input id="regPass2" type="password" placeholder="Confirm password" autocomplete="new-password">
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+        <button class="login-btn" id="registerBtn">Register</button>
+        <button class="btn" id="regBackToLogin">Back to login</button>
+      </div>
+      <div id="registerMsg" style="margin-top:8px;font-size:13px;color:#ffd58a"></div>
+    </div>
+  </div>
+
+  <!-- FORGOT PASSWORD -->
+  <div class="login-container" id="forgotBox" style="display:none;margin-top:24px;" aria-live="polite">
+    <div class="header">
+      <div class="icon">🔐</div>
+      <div>
+        <div style="font-size:22px;font-weight:800">Forgot password</div>
+        <div style="font-size:13px;opacity:.85">We will send an OTP to your email</div>
+      </div>
+    </div>
+    <div id="forgotStepEmail">
+      <label for="forgotEmail" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Registered email</label>
+      <input id="forgotEmail" type="email" placeholder="Email you used to register" autocomplete="email">
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+        <button class="login-btn" id="forgotSendOtpBtn">Send OTP</button>
+        <button class="btn" id="forgotBackToLogin1">Back to login</button>
+      </div>
+    </div>
+    <div id="forgotStepOtp" style="display:none;margin-top:16px;">
+      <label for="forgotOtp" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Enter OTP</label>
+      <input id="forgotOtp" type="text" placeholder="6 digit OTP">
+      <label for="forgotNewPass" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">New password</label>
+      <input id="forgotNewPass" type="password" placeholder="New password" autocomplete="new-password">
+      <label for="forgotNewPass2" style="display:block;margin-top:12px;font-weight:600;font-size:13px;opacity:.9">Confirm new password</label>
+      <input id="forgotNewPass2" type="password" placeholder="Confirm new password" autocomplete="new-password">
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+        <button class="login-btn" id="forgotVerifyBtn">Reset password</button>
+        <button class="btn" id="forgotBackToLogin2">Back to login</button>
+      </div>
+    </div>
+    <div id="forgotMsg" style="margin-top:8px;font-size:13px;color:#ffd58a"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+<div class="dashboard" id="dashboard" role="region" aria-label="Dashboard">
+  <h1 style="margin:0;font-size:24px">Welcome to Your Dashboard</h1>
+
+  <div class="icons">
+    <div class="card" onclick="openGameHub()" role="button" tabindex="0">
+      <div class="icon-circle">🎮</div>
+      <div class="card-title">Games</div>
+    </div>
+
+    <div class="card" onclick="openQuizSection()" role="button" tabindex="0">
+      <div class="icon-circle">❓</div>
+      <div class="card-title">Quiz</div>
+    </div>
+
+    <div class="card" onclick="openCodingMenu()" role="button" tabindex="0">
+      <div class="icon-circle">💻</div>
+      <div class="card-title">Coding</div>
+    </div>
+  </div>
+
+  <!-- ⭐ BACK BUTTON ADDED HERE ⭐ -->
+  <div style="text-align:center;margin-top:32px;">
+    <button class="btn" id="dashBackBtn"
+            style="padding:12px 22px;font-size:16px;font-weight:700;">
+      ⬅ Back
+    </button>
+  </div>
+</div>
+  <!-- GAME HUB -->
+  <section id="gameHub">
+    <div class="header">
+      <div style="display:flex;gap:12px;align-items:center"><div class="logoG">G</div><div><div style="font-weight:800">Game Hub</div><div class="small">Coding Mode Enabled</div></div></div>
+      <div style="text-align:right"><div class="small">Coins: <strong id="coinsTop">0</strong></div></div>
+    </div>
+
+    <div class="grid">
+      <div class="tile" onclick="openWordHunt()" role="button" tabindex="0">
+        <div class="tag">WORD</div>
+        <h3>Word Hunt</h3>
+        <p class="small">Tap letters to form coding words</p>
+      </div>
+
+      <div class="tile" onclick="openWordSearch()" role="button" tabindex="0">
+        <div class="tag">SEARCH</div>
+        <h3>Word Search</h3>
+        <p class="small">Find coding terms in the grid</p>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:24px;">
+      <button class="btn" id="backToDashboardBtn" style="padding:10px 18px;font-size:15px;font-weight:600;">⬅ Back</button>
+    </div>
+  </section>
+<!-- CODING MENU SECTION (v4 FIXED POSITION) -->
+<section id="codingMenu" style="display:none; padding:30px; text-align:center; min-height:400px;">
+  <h2 style="margin-bottom:25px;">Coding Hub</h2>
+
+  <div class="grid" style="margin-top:20px;">
+    <div class="card" onclick="openJavaCompiler()">
+      <div class="icon-circle">☕</div>
+      <div class="card-title">Java Compiler</div>
+    </div>
+    <div class="card" onclick="openNotes()">
+      <div class="icon-circle">📝</div>
+      <div class="card-title">Notes</div>
+    </div>
+  </div>
+
+  <button class="btn" onclick="backToDashboard()" style="margin-top:40px;">⬅ Back</button>
+</section>
+
+  <!-- CODING SECTION: Java Compiler with CodeMirror -->
+    <!-- CODING SECTION: Java Compiler with IO panel, timer, history & scrollbars -->
+  
+<section id="codingSection" style="display:none; padding:20px; max-width:1000px; margin:0 auto;">
+  <h2 style="text-align:center; margin-bottom:20px;">Java Compiler</h2>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px;opacity:.9;">
+    <div>⏱ Coding Timer: <span id="codingTimer">00:00</span></div>
+    <div>💾 Saved Runs: <span id="historyCount">0</span></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:stretch;">
+
+    <div>
+      <div id="codeEditor" style="border-radius:12px; overflow-y:auto; background:#111; min-height:260px; max-height:420px;"></div>
+
+      <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+        <button id="runBtn" onclick="runJavaCode()" class="btn" style="padding:12px 20px; font-size:16px; font-weight:700;">
+          ▶ Run Code
+        </button>
+        <span id="runStatus" style="font-size:13px; opacity:.85;"></span>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="margin-bottom:6px;">Console (Input + Output)</h3>
+      <textarea id="codeIO"
+        placeholder="Program console. Output will appear here. When your program needs input, type it here and press Enter."
+        style="width:100%; min-height:300px; max-height:420px; background:#050505; color:#0f0; border-radius:10px; border:1px solid #333; padding:10px; resize:vertical; overflow-y:auto; white-space:pre;">
+      </textarea>
+    </div>
+
+  </div>
+
+  <div style="margin-top:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <h3 style="margin:0;">History (last 10 runs)</h3>
+      <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="resetHistory()">
+        Reset History
+      </button>
+    </div>
+    <div id="codeHistory"
+        style="border-radius:10px; background:#050505; padding:10px; max-height:160px; overflow-y:auto; font-size:13px;">
+      <div style="opacity:.7;">No history yet. Run code to see history.</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <button class="btn" onclick="backToDashboardFromCoding()"
+      style="margin-top:22px; padding:12px 22px; font-size:16px; font-weight:700;">
+      ⬅ Back
+    </button>
+  </div>
+</section>
+
+
+</div>
+
+<!-- Modal -->
+<div id="modalWrap" aria-hidden="true">
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+    <div class="modalLeft" id="gameArea"></div>
+    <!-- modalRight removed completely (B2) -->
+  </div>
+</div>
+
+<!-- sounds placeholders -->
+<audio id="correctSound" src="correct.mp3"></audio>
+<audio id="wrongSound" src="wrong.mp3"></audio>
+<audio id="coinSound" src="coin.mp3"></audio>
+
+<script>
+(function(){
+  // ---------- basic UI + auth ----------
+  const loginBtn = document.getElementById('loginBtn');
+  const demoBtn = document.getElementById('demoLogin');
+  const loginMsg = document.getElementById('loginMsg');
+
+  if(loginBtn) loginBtn.addEventListener('click', handleLogin);
+  if(demoBtn) demoBtn.addEventListener('click', ()=>{ document.getElementById('loginEmail').value='demo@example.com'; document.getElementById('loginPass').value='demo'; handleLogin(); });
+
+  function handleLogin(){
+    const emailEl = document.getElementById('loginEmail');
+    const passEl = document.getElementById('loginPass');
+    const email = emailEl ? emailEl.value.trim() : '';
+    const pass = passEl ? passEl.value : '';
+    if(!email || !pass){ if(loginMsg) loginMsg.textContent = 'Enter both email and password'; return; }
+    sessionStorage.setItem('user_email', email);
+    showDashboard();
+  }
+  function showDashboard(){ document.getElementById('loginBox').style.display = 'none'; document.getElementById('dashboard').style.display = 'block'; }
+  function openGameHub(){ document.getElementById('dashboard').style.display = 'none'; document.getElementById('gameHub').style.display = 'block'; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+  // ---------- economy & state ----------
+  let streak = 0;
+  let coins = Number(localStorage.getItem('coins_v1') || 84);
+  function saveEconomy(){ localStorage.setItem('coins_v1', coins); localStorage.setItem('streak_v1', streak); }
+  function refreshDisplays(){
+    const topC = document.getElementById('coinsTop');
+    if(topC) topC.textContent = coins;
+    // removed modal 'coins' update (right panel removed)
+  }
+  refreshDisplays();
+  function rewardCoins(amount){
+    amount = Number(amount) || 0;
+    coins = Number(coins || 0) + amount;
+    localStorage.setItem('coins_v1', coins);
+    refreshDisplays();
+    const snd = document.getElementById('coinSound');
+    if(snd){ try{ snd.currentTime = 0; snd.play(); }catch(e){} }
+    const pop = document.createElement('div');
+    pop.className = 'rewardFloat';
+    pop.textContent = '+' + amount;
+    document.body.appendChild(pop);
+    setTimeout(()=> pop.remove(), 900);
+  }
+
+
+  // ---------- modal helpers ----------
+  const modalWrap = document.getElementById('modalWrap');
+  const modal = document.getElementById('modal');
+  const gameArea = document.getElementById('gameArea');
+  let gameScore = null;      // will be created into modalLeft when a game needs it
+  let foundList = null;      // will be created into modalLeft when a game needs it
+  const modalCloseBtn = document.createElement('button');
+  // gameTitle element will be created per-game inside modalLeft, keep a reference when needed.
+
+  function openModal(title){
+    if(!modalWrap || !modal) return;
+    modalWrap.style.display='flex';
+    setTimeout(()=> modal.classList.add('open'), 10);
+    modalWrap.setAttribute('aria-hidden','false');
+    // clear any previous left content
+    if(gameArea) gameArea.innerHTML = '';
+    // reset gameScore/foundList placeholders (if they existed)
+    if(foundList) foundList.innerHTML = '';
+    if(gameScore) {
+      try{ gameScore.textContent = '0'; }catch(e){}
+    }
+    refreshDisplays();
+    // create a persistent Close button at top-right of modal (inside left area)
+    // (we will create per-game headers that include Close — but ensure modalClose exists)
+  }
+
+  function closeModal(){
+    if(!modal || !modalWrap) return;
+    modal.classList.remove('open');
+    modalWrap.setAttribute('aria-hidden','true');
+    setTimeout(()=>{ modalWrap.style.display='none'; if(gameArea) gameArea.innerHTML=''; }, 240);
+    saveEconomy();
+  }
+
+  // create a safe close handler
+  window.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && modalWrap && modalWrap.style.display === 'flex') closeModal(); });
+
+  // ---------- content (word bank) ----------
+  const JAVA_QUESTIONS = [
+    {q:"What executes Java bytecode?", a:"JVM"}, {q:"What toolkit compiles Java?", a:"JDK"}, {q:"Environment needed to run Java?", a:"JRE"}, {q:"Programming paradigm of Java?", a:"OOP"},
+    {q:"Blueprint of an object?", a:"CLASS"}, {q:"Instance of a class?", a:"OBJECT"}, {q:"Reusing parent features is?", a:"INHERITANCE"}, {q:"Many forms concept?", a:"POLYMORPHISM"},
+    {q:"Hiding complexity?", a:"ABSTRACTION"}, {q:"Wrapping data?", a:"ENCAPSULATION"}, {q:"Initializes object?", a:"CONSTRUCTOR"}, {q:"Same name different params?", a:"OVERLOADING"},
+    {q:"Same signature subclass?", a:"OVERRIDING"}, {q:"Contract of methods?", a:"INTERFACE"}, {q:"Group of classes?", a:"PACKAGE"}, {q:"Runtime error?", a:"EXCEPTION"},
+    {q:"Lightweight process?", a:"THREAD"}, {q:"Automatic memory cleanup?", a:"GC"}, {q:"Just in time compiler?", a:"JIT"}, {q:"Immutable text type?", a:"STRING"},
+    {q:"Mutable string type?", a:"STRINGBUILDER"}, {q:"Thread-safe string type?", a:"STRINGBUFFER"}, {q:"Fixed constants type?", a:"ENUM"}, {q:"Metadata in Java?", a:"ANNOTATION"},
+    {q:"Database connector?", a:"JDBC"}, {q:"Precompiled SQL object?", a:"PREPAREDSTATEMENT"}, {q:"Returned table object?", a:"RESULTSET"}, {q:"Java web component?", a:"SERVLET"},
+    {q:"Server page tech?", a:"JSP"}, {q:"User tracking data?", a:"SESSION"}, {q:"Small stored browser data?", a:"COOKIE"}, {q:"Java framework?", a:"SPRING"},
+    {q:"ORM framework?", a:"HIBERNATE"}, {q:"Data format?", a:"JSON"}, {q:"Read-only fetch method?", a:"GET"}, {q:"Send data method?", a:"POST"},
+    {q:"Update method?", a:"PUT"}, {q:"Delete method?", a:"DELETE"}, {q:"Self-calling method?", a:"RECURSION"}, {q:"Step-by-step solution?", a:"ALGORITHM"},
+    {q:"Stores data?", a:"STRUCTURE"}, {q:"LIFO structure?", a:"STACK"}, {q:"FIFO structure?", a:"QUEUE"}, {q:"Fast lookup map?", a:"HASHMAP"},
+    {q:"Sorted map?", a:"TREEMAP"}, {q:"Unique set?", a:"HASHSET"}, {q:"Sorted set?", a:"TREESET"}, {q:"Fast reader?", a:"BUFFEREDREADER"}, {q:"File writer class?", a:"FILEWRITER"}
+  ];
+
+  const WORD_BANK = { coding:["CODE","DEBUG","ARRAY","LOOP","CLASS","OBJECT","ASYNC","PROMISE","STACK","QUEUE","TOKEN","REACT","NODE","GIT","SERVER","CLIENT","THREAD","BINARY"] };
+
+  // ---------- WORD HUNT ----------
+  const WH_LEVELS = JAVA_QUESTIONS.map((q,i)=>({ id:i+1, clue:q.q, answer:q.a.replace(/ /g,'').toUpperCase() }));
+  let whLevel = 1, whCurrentInput = "", whMaxLevels = WH_LEVELS.length;
+
+  // open Word Hunt (single-column modal)
+  function openWordHunt(){
+    openModal('JAVA Word Hunt — Levels');
+    const left = document.querySelector('.modalLeft');
+    if(!left) return;
+    // reuse the original Word Hunt map & flow, but render entirely in modalLeft
+    showWHMap();
+  }
+
+  // GRID map for all levels (6 columns)
+  function showWHMap(){
+    openModal('JAVA Word Hunt — Levels');
+
+    const unlocked = JSON.parse(localStorage.getItem('wh_unlocked_v1') || '[1]');
+    const completed = JSON.parse(localStorage.getItem('wh_completed_v1') || '[]');
+
+    let html = `
+      <div style="position:fixed; right:28px; top:28px; display:flex; flex-direction:column; gap:14px; z-index:5000;">
+  <button id='whBackCorner' style="z-index:6000; pointer-events:auto; width:52px; height:52px; border-radius:50%; font-size:22px; background:white; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.18); border:0; cursor:pointer;">↩</button>
+  <button id='whResetCorner' style="z-index:6000; pointer-events:auto; width:52px; height:52px; border-radius:50%; font-size:22px; background:#ff4d4d; color:white; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 20px rgba(255,0,0,0.35); border:0; cursor:pointer; transition:0.25s;" title="Reset Levels">⟳</button>
+</div>
+      <div style="text-align:center;font-weight:800;font-size:24px">JAVA Word Hunt — Levels</div>
+      <div style="margin-top:8px;color:#333">Tap a level to play. Completed levels turn gold.</div>
+
+      <div style="
+        display:grid;
+        grid-template-columns:repeat(6, 80px); justify-content:center;
+        gap:14px;
+        margin-top:24px;
+        padding:10px;
+        max-width:880px;
+        margin-left:auto;
+        margin-right:auto;
+      ">
+    `;
+
+    for (let i = 1; i <= whMaxLevels; i++) {
+      const isUnlocked = unlocked.includes(i);
+      const isCompleted = completed.includes(i);
+
+      let bg = "#222", text = "#fff", click = "";
+      if (isUnlocked) { bg = "#444"; }
+      if (isCompleted) { bg = "#ffd365"; text = "#111"; }
+
+      if (isUnlocked) {
+        click = `onclick="loadWHLevel(${i})"`;
+      }
+
+      html += `
+        <div ${click}
+          role="button"
+          aria-label="Level ${i}"
+          style="
+            width:100%;
+            padding:14px 0; border-radius:40px;
+            border-radius:10px;
+            text-align:center;
+            font-weight:700;
+            font-size:18px;
+            background:${bg};
+            color:${text};
+            cursor:${isUnlocked ? 'pointer' : 'not-allowed'};
+            opacity:${isUnlocked ? '1' : '.35'};
+            user-select:none;
+          ">
+          ${i}
+        </div>
+      `;
+    }
+
+    html += `</div>
+
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:24px">
+        <button class="btn" id="whMapClose">Back</button>
+        <button class="btn" id="whMapReset">Reset Progress</button>
+      </div>
+    `;
+
+    if(gameArea) {
+      gameArea.innerHTML = html;
+      const whBackCornerBtn = document.getElementById('whBackCorner');
+      const whResetCornerBtn = document.getElementById('whResetCorner');
+      if (whBackCornerBtn) whBackCornerBtn.addEventListener('click', function(e){ e.stopPropagation(); closeModal(); });
+      if (whResetCornerBtn) whResetCornerBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        whResetCornerBtn.classList.add('shake');
+        setTimeout(()=>whResetCornerBtn.classList.remove('shake'),320);
+        if(!confirm('Reset all Word Hunt progress? This will lock levels and clear completed levels.')) return;
+        localStorage.setItem('wh_unlocked_v1', JSON.stringify([1]));
+        localStorage.setItem('wh_completed_v1', JSON.stringify([]));
+        showWHMap();
+      });
+    }
+
+    const closeBtn = document.getElementById('whMapClose');
+    const resetBtn = document.getElementById('whMapReset');
+    if(closeBtn) closeBtn.onclick = closeModal;
+    if(resetBtn) resetBtn.onclick = ()=>{
+      if(!confirm('Reset Word Hunt progress?')) return;
+      localStorage.setItem('wh_unlocked_v1', JSON.stringify([1]));
+      localStorage.setItem('wh_completed_v1', JSON.stringify([]));
+      showWHMap();
+    };
+  }
+
+  function isLevelLocked(l){
+    const unlocked = JSON.parse(localStorage.getItem('wh_unlocked_v1') || '[1]');
+    return !unlocked.includes(l);
+  }
+
+  function markLevelComplete(lvl){
+    const completed = JSON.parse(localStorage.getItem('wh_completed_v1') || '[]');
+    if(!completed.includes(lvl)) completed.push(lvl);
+    localStorage.setItem('wh_completed_v1', JSON.stringify(completed));
+    const unlocked = JSON.parse(localStorage.getItem('wh_unlocked_v1') || '[1]');
+    if(!unlocked.includes(lvl+1) && lvl+1 <= whMaxLevels) unlocked.push(lvl+1);
+    localStorage.setItem('wh_unlocked_v1', JSON.stringify(unlocked));
+  }
+
+  // reveal one random box (no hints system in UI, but this helper remains)
+  function revealWHHint(){
+    if(coins < 10){ alert('Need 10 coins for a hint'); return; }
+  }
+
+  // load a level — builds UI inside modalLeft
+  function loadWHLevel(level){
+    const lvl = WH_LEVELS[level-1];
+    if(!lvl) return alert('Level not found');
+    whLevel = level;
+
+    if(gameArea){
+      gameArea.innerHTML = '';
+      gameArea.classList.remove('slide-out');
+      gameArea.classList.add('slide-in');
+    }
+
+    // Build level UI inside modalLeft
+    const wrap = document.createElement('div');
+    wrap.style.display='flex';
+    wrap.style.flexDirection='column';
+    wrap.style.alignItems='center';
+    wrap.style.width='100%';
+
+    wrap.innerHTML = `
+      <div style='width:100%;display:flex;justify-content:space-between;align-items:center'>
+        <div style='font-weight:800;font-size:24px;margin-top:6px;'>JAVA Word Hunt</div>
+        <button class="closeBtn" id="modalCloseBtnLocal">Close</button>
+      </div>
+      <div class='small' style="margin-top:6px">Level ${level} / ${whMaxLevels}</div>
+
+      <button id='whBackBtn' class='btn' aria-label='Back' style='
+        position:fixed; right:28px; top:28px;
+        width:52px; height:52px; border-radius:50%;
+        font-size:22px; background:white;
+        display:flex; align-items:center; justify-content:center;
+        box-shadow:0 6px 18px rgba(0,0,0,0.18);
+      '>↩</button>
+
+      <div class='clue-box' style='font-size:20px;'>${lvl.clue}</div>
+
+      <div id='whBoxes' style='display:flex;gap:12px;margin-top:22px;justify-content:center;flex-wrap:wrap;'>
+        ${lvl.answer.split('').map(()=>`<div class='whBox'></div>`).join('')}
+      </div>
+
+      <div id='whTiles' style='display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px;max-width:520px;'></div>
+
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:18px">
+        <button class='btn' id='whClearBtn'>Clear</button>
+        <button class='btn' id='whHintInsideBtn' style="background:#ffe08a;color:#111;font-weight:700">? Hint -10</button>
+      </div>
+    `;
+
+    gameArea.appendChild(wrap);
+
+    // local close
+    const localCloseBtn = document.getElementById('modalCloseBtnLocal');
+    if(localCloseBtn) localCloseBtn.onclick = closeModal;
+
+    // fill tiles (4 cols by default - for Word Hunt)
+    const scrambled = shuffleArray(lvl.answer.split(''));
+    const tileArea = document.getElementById('whTiles');
+    if(tileArea){
+      tileArea.innerHTML = '';
+      scrambled.forEach((ch)=>{
+        const t = document.createElement('div');
+        t.textContent = ch;
+        t.className = 'whCell';
+        t.onclick = ()=> whTapLetter(ch, t, lvl.answer);
+        tileArea.appendChild(t);
+      });
+    }
+
+    const clearBtn = document.getElementById('whClearBtn');
+    if(clearBtn) clearBtn.onclick = resetWHInput;
+    whCurrentInput = '';
+
+    const hintInsideBtn = document.getElementById('whHintInsideBtn');
+    if(hintInsideBtn){ hintInsideBtn.onclick = ()=> useWHHint(); }
+
+    const backBtn = document.getElementById('whBackBtn');
+    if(backBtn){
+      backBtn.onclick = ()=>{
+        if(gameArea){
+          gameArea.classList.remove('slide-in');
+          gameArea.classList.add('slide-out');
+        }
+        setTimeout(()=>{
+          if(gameArea){ gameArea.classList.remove('slide-out'); gameArea.innerHTML = ''; }
+          showWHMap();
+        }, 300);
+      };
+    }
+  }
+
+  function whTapLetter(ch, tile, correct){
+    const correctSound = document.getElementById('correctSound');
+    const wrongSound = document.getElementById('wrongSound');
+    if(!tile) return;
+    if(tile.classList.contains('used')) return;
+    tile.classList.add('used');
+    tile.classList.add('ripple');
+    setTimeout(()=> tile.classList.remove('ripple'), 300);
+
+    const boxes = Array.from(document.querySelectorAll('#whBoxes .whBox'));
+    const firstEmpty = boxes.find(b=>!b.textContent);
+    if(firstEmpty) firstEmpty.textContent = ch;
+    whCurrentInput = boxes.map(b=>b.textContent||'').join('');
+
+    if(whCurrentInput.length === correct.length){
+      if(whCurrentInput === correct){
+        if(correctSound){ try{ correctSound.currentTime = 0; correctSound.play(); }catch(e){} }
+        streak++;
+        const s = document.createElement('div'); s.className='streakFloat'; s.textContent='Streak x' + streak; document.body.appendChild(s); setTimeout(()=> s.remove(),900);
+        boxes.forEach(b=>b.classList.add('correct-anim'));
+        setTimeout(()=> boxes.forEach(b=>b.classList.remove('correct-anim')), 300);
+        // score + coins (kept internal)
+        markLevelComplete(whLevel);
+        rewardCoins(20);  // Auto-patched coin reward
+        setTimeout(()=> {
+          const pop = document.createElement('div'); pop.className='level-popup';
+          pop.innerHTML = `<div class='level-popup-box'>Level Complete!<br><div style="margin-top:14px;display:flex;gap:10px;justify-content:center"><button class='btn' id='nextBtnPop'>Next Level →</button><button class='btn' id='mapBtnPop'>Back to Map</button></div></div>`;
+          document.body.appendChild(pop);
+          const nextBtnPop = document.getElementById('nextBtnPop');
+          const mapBtnPop = document.getElementById('mapBtnPop');
+          if(nextBtnPop) nextBtnPop.onclick = ()=>{ document.body.removeChild(pop); nextWHLevel(); };
+          if(mapBtnPop) mapBtnPop.onclick = ()=>{ document.body.removeChild(pop); if(gameArea){ gameArea.innerHTML=''; } showWHMap(); };
+        }, 240);
+      } else {
+        if(wrongSound){ try{ wrongSound.currentTime = 0; wrongSound.play(); }catch(e){} }
+        tile.classList.add('wrong-anim');
+        setTimeout(()=> resetWHInput(), 400);
+        streak = 0;
+      }
+    }
+  }
+
+  function resetWHInput(){
+    whCurrentInput = '';
+    const boxes = Array.from(document.querySelectorAll('#whBoxes .whBox'));
+    boxes.forEach(b=>{ b.classList.add('shake'); b.textContent=''; setTimeout(()=> b.classList.remove('shake'), 350); });
+    document.querySelectorAll('#whTiles .whCell').forEach(t=> t.classList.remove('used'));
+  }
+
+  // --- HINT: Reveal exact correct letter ---
+  function useWHHint(){
+    if(coins < 10){ alert('Need 10 coins.'); return; }
+
+    const boxes = Array.from(document.querySelectorAll('#whBoxes .whBox'));
+    let empty = boxes.filter(b=>!b.textContent);
+    if(empty.length === 1){ return; }
+    if(empty.length === 0){ return; }
+
+    const target = empty[0];
+    const idx = boxes.indexOf(target);
+    const ans = WH_LEVELS[whLevel-1].answer;
+    const correctChar = ans[idx];
+
+    coins -= 10;
+    refreshDisplays();
+    localStorage.setItem('coins_v1', coins);
+
+    target.textContent = correctChar;
+    target.dataset.hint = 'true';
+    target.classList.add('correct-anim');
+    setTimeout(()=> target.classList.remove('correct-anim'),300);
+
+    const tiles = Array.from(document.querySelectorAll('#whTiles .whCell'));
+    const matchTile = tiles.find(t => t.textContent === correctChar && !t.classList.contains('used'));
+    if(matchTile){ matchTile.classList.add('used'); }
+
+    whCurrentInput = boxes.map(b=>b.textContent||'').join('');
+    const correct = ans;
+    if(whCurrentInput === correct){ finishWordHuntLevel(); return; }
+  }
+
+  function finishWordHuntLevel(){
+    const correctSound = document.getElementById('correctSound');
+    if(correctSound){ try{ correctSound.currentTime = 0; correctSound.play(); }catch(e){} }
+    streak++;
+    const s = document.createElement('div'); s.className='streakFloat'; s.textContent='Streak x' + streak;
+    document.body.appendChild(s); setTimeout(()=> s.remove(),900);
+    const boxes = Array.from(document.querySelectorAll('#whBoxes .whBox'));
+    boxes.forEach(b=>b.classList.add('correct-anim'));
+    setTimeout(()=> boxes.forEach(b=>b.classList.remove('correct-anim')), 300);
+    markLevelComplete(whLevel);
+        rewardCoins(20);  // Auto-patched coin reward
+    const pop = document.createElement('div'); pop.className='level-popup';
+    pop.innerHTML = `<div class='level-popup-box'>Level Complete!<br><div style="margin-top:14px;display:flex;gap:10px;justify-content:center"><button class='btn' id='nextBtnPop'>Next Level →</button><button class='btn' id='mapBtnPop'>Back to Map</button></div></div>`;
+    document.body.appendChild(pop);
+    document.getElementById('nextBtnPop').onclick = ()=>{ document.body.removeChild(pop); nextWHLevel(); };
+    document.getElementById('mapBtnPop').onclick = ()=>{ document.body.removeChild(pop); if(gameArea){ gameArea.innerHTML=''; } showWHMap(); };
+  }
+
+  function nextWHLevel(){
+    whLevel++;
+    if(whLevel > whMaxLevels) whLevel = 1;
+    loadWHLevel(whLevel);
+  }
+
+  function shuffleArray(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+
+  // ---------- WORD SEARCH (REPLACED & adjusted to single-column modal) ----------
+  function openWordSearch(){
+    // show modal with level selection first (single-column)
+    openModal('Word Search — Choose Level');
+    if(!gameArea) return;
+
+    const html = `
+      <div style="width:100%;max-width:860px;margin:0 auto;text-align:center;padding:28px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800;font-size:28px">Word Search — Choose Level</div>
+          <button class="closeBtn" id="wsCloseLocal">Close</button>
+        </div>
+        <div style="margin-top:8px;color:#333;text-align:center">Select a difficulty. Beginner uses 4×4, Medium 5×5, Advanced 6×6.</div>
+
+        <div style="display:flex;gap:18px;justify-content:center;margin-top:28px;flex-wrap:wrap;">
+          <div class="tile" id="wsLevel1" style="min-width:220px;max-width:260px;padding:22px 18px;">
+            <div style="font-weight:800;font-size:18px">Beginner</div>
+            <div class="small" style="margin-top:6px">4 × 4 — short words</div>
+          </div>
+
+          <div class="tile" id="wsLevel2" style="min-width:220px;max-width:260px;padding:22px 18px;">
+            <div style="font-weight:800;font-size:18px">Medium</div>
+            <div class="small" style="margin-top:6px">5 × 5 — moderate words</div>
+          </div>
+
+          <div class="tile" id="wsLevel3" style="min-width:220px;max-width:260px;padding:22px 18px;">
+            <div style="font-weight:800;font-size:18px">Advanced</div>
+            <div class="small" style="margin-top:6px">6 × 6 — longer words</div>
+          </div>
+        </div>
+
+        <div style="margin-top:22px;display:flex;gap:12px;justify-content:center;">
+          <button class="btn" id="wsCloseBtn">Close</button>
+          <button class="btn" id="wsResetProgressBtn">Reset Progress</button>
+        </div>
+      </div>
+    `;
+
+    gameArea.innerHTML = html;
+
+    // local close
+    const wsCloseLocal = document.getElementById('wsCloseLocal');
+    if(wsCloseLocal) wsCloseLocal.onclick = closeModal;
+
+    document.getElementById('wsCloseBtn').onclick = closeModal;
+    document.getElementById('wsResetProgressBtn').onclick = ()=>{
+      if(!confirm('Reset Word Search progress?')) return;
+      closeModal();
+    };
+    document.getElementById('wsLevel1').onclick = ()=> buildWordSearch(4, 'Beginner');
+    document.getElementById('wsLevel2').onclick = ()=> buildWordSearch(5, 'Medium');
+    document.getElementById('wsLevel3').onclick = ()=> buildWordSearch(6, 'Advanced');
+  }
+
+  // place word helper (attempts many times)
+  function tryPlace(grid, word, rows){
+    const dirs = [[0,1],[1,0],[1,1],[1,-1],[-1,1],[-1,0],[0,-1],[-1,-1]];
+    for(let attempt=0; attempt<300; attempt++){
+      const dir = dirs[Math.floor(Math.random()*dirs.length)];
+      const dr = dir[0], dc = dir[1];
+      const r = Math.floor(Math.random()*rows);
+      const c = Math.floor(Math.random()*rows);
+      let fits = true;
+      for(let k=0;k<word.length;k++){
+        const rr = r + dr*k, cc = c + dc*k;
+        if(rr<0 || rr>=rows || cc<0 || cc>=rows){ fits=false; break; }
+        const ch = grid[rr][cc];
+        if(ch !== '' && ch !== word[k]){ fits=false; break; }
+      }
+      if(!fits) continue;
+      for(let k=0;k<word.length;k++){
+        const rr = r + dr*k, cc = c + dc*k;
+        grid[rr][cc] = word[k];
+      }
+      return {word, r, c, dr, dc};
+    }
+    return null;
+  }
+
+  function buildWordSearch(size, label){
+    // choose words that fit the grid (length <= size)
+    const available = (WORD_BANK.coding || []).map(w=>w.toUpperCase()).filter(w=>w.length <= size);
+    const count = size === 4 ? 3 : size === 5 ? 4 : 5;
+    const chosen = [];
+    const pool = shuffleArray(available);
+    for(let i=0;i<pool.length && chosen.length<count;i++){
+      if(!chosen.includes(pool[i])) chosen.push(pool[i]);
+    }
+    if(chosen.length < count){
+      const qt = JAVA_QUESTIONS.map(x=>x.a.replace(/\s+/g,'').toUpperCase()).filter(w=>w.length<=size);
+      const qtPool = shuffleArray(qt);
+      for(let i=0;i<qtPool.length && chosen.length<count;i++){
+        if(!chosen.includes(qtPool[i])) chosen.push(qtPool[i]);
+      }
+    }
+
+    // Build grid
+    const grid = Array.from({length:size}, ()=> Array.from({length:size}, ()=> ''));
+    const placed = [];
+    for(const w of chosen){
+      const placedInfo = tryPlace(grid, w, size);
+      if(placedInfo) placed.push(placedInfo);
+    }
+    for(let r=0;r<size;r++){
+      for(let c=0;c<size;c++){
+        if(!grid[r][c]) grid[r][c] = String.fromCharCode(65 + Math.floor(Math.random()*26));
+      }
+    }
+
+    // render in modalLeft (single-column)
+    openModal('Word Search');
+    if(!gameArea) return;
+    gameArea.innerHTML = '';
+
+    // header + local close
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
+    header.innerHTML = `<div style="font-weight:800;font-size:28px">Word Search</div><button class="closeBtn" id="wsLocalClose">Close</button>`;
+    gameArea.appendChild(header);
+    document.getElementById('wsLocalClose').onclick = closeModal;
+
+    // difficulty label and score (score inside left area)
+    const infoRow = document.createElement('div');
+    infoRow.style.marginTop = '8px';
+    infoRow.style.color = '#333';
+    infoRow.innerHTML = `<div class="small">Difficulty: ${size}×${size} — ${label}</div>`;
+    gameArea.appendChild(infoRow);
+
+    // main area (grid + words list + found list)
+    const body = document.createElement('div');
+    body.style.display = 'flex';
+    body.style.gap = '18px';
+    body.style.justifyContent = 'center';
+    body.style.alignItems = 'flex-start';
+    body.style.marginTop = '18px';
+
+    const gridEl = document.createElement('div');
+    gridEl.className = 'wsGrid';
+    gridEl.style.gridTemplateColumns = `repeat(${size}, 46px)`;
+    gridEl.style.justifyContent = 'center';
+    gridEl.style.padding = '12px';
+    gridEl.style.background = 'transparent';
+
+    const cells = [];
+    for(let r=0;r<size;r++){
+      for(let c=0;c<size;c++){
+        const cell = document.createElement('div');
+        cell.className = 'wsCell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        cell.textContent = grid[r][c];
+        gridEl.appendChild(cell);
+        cells.push(cell);
+      }
+    }
+
+    // words list (to the right of grid)
+    const wordListCol = document.createElement('div');
+    wordListCol.style.minWidth = '150px';
+    wordListCol.innerHTML = `<div style="font-weight:700">Words</div>`;
+    placed.forEach(p=>{
+      const el = document.createElement('div');
+      el.textContent = p.word;
+      el.style.marginTop = '8px';
+      el.dataset.word = p.word;
+      el.style.fontWeight = '600';
+      wordListCol.appendChild(el);
+    });
+
+    // found words box (placed under header inside left area)
+    const foundBox = document.createElement('div');
+    foundBox.style.marginTop = '16px';
+    foundBox.style.minHeight = '80px';
+    foundBox.style.width = '100%';
+    foundBox.style.background = '#f3f3f3';
+    foundBox.style.borderRadius = '8px';
+    foundBox.style.padding = '8px';
+    foundBox.innerHTML = '<div style="font-weight:700;margin-bottom:6px">Found Words:</div>';
+    // assign global foundList to this area (so existing functions can add entries)
+    foundList = foundBox;
+
+    // game score indicator (left area)
+    const scoreEl = document.createElement('div');
+    scoreEl.style.marginTop = '12px';
+    scoreEl.style.fontWeight = '700';
+    scoreEl.style.width = '100%';
+    scoreEl.textContent = 'Score: 0';
+    gameScore = scoreEl;
+
+    const leftColumn = document.createElement('div');
+    leftColumn.style.display = 'flex';
+    leftColumn.style.flexDirection = 'column';
+    leftColumn.style.alignItems = 'center';
+    leftColumn.style.gap = '12px';
+    leftColumn.style.width = 'auto';
+    leftColumn.appendChild(gridEl);
+    leftColumn.appendChild(foundBox);
+    leftColumn.appendChild(scoreEl);
+
+    body.appendChild(leftColumn);
+    body.appendChild(wordListCol);
+    gameArea.appendChild(body);
+
+    // controls
+    const controlRow = document.createElement('div');
+    controlRow.style.marginTop = '18px';
+    controlRow.style.display = 'flex';
+    controlRow.style.gap = '12px';
+    controlRow.style.justifyContent = 'center';
+    controlRow.innerHTML = `<button class="btn" id="wsBackBtn">↩ Back</button><button class="btn" id="wsResetBtn">⟳ Reset Puzzle</button>`;
+    gameArea.appendChild(controlRow);
+
+    // selection logic (pointer drag)
+    let selecting = false, start = null, end = null;
+    function getCellFromPoint(x,y){ return document.elementFromPoint(x,y)?.closest('.wsCell'); }
+    function clearSelection(){ cells.forEach(c => c.classList.remove('select')); }
+    function sequence(a,b){
+      const dr = Math.sign(b.r - a.r);
+      const dc = Math.sign(b.c - a.c);
+      const len = Math.max(Math.abs(b.r - a.r), Math.abs(b.c - a.c));
+      const out = [];
+      for(let k=0;k<=len;k++){
+        const rr = a.r + dr*k, cc = a.c + dc*k;
+        const cell = cells.find(el => +el.dataset.r === rr && +el.dataset.c === cc);
+        if(cell) out.push(cell);
+      }
+      return out;
+    }
+    function paint(a,b){ clearSelection(); sequence(a,b).forEach(c => c.classList.add('select')); }
+
+    gridEl.addEventListener('pointerdown', (e)=>{
+      const cell = e.target.closest('.wsCell');
+      if(!cell) return;
+      selecting = true;
+      start = { r:+cell.dataset.r, c:+cell.dataset.c };
+      clearSelection();
+      cell.classList.add('select');
+      e.preventDefault();
+    });
+
+    function onPointerMove(e){
+      if(!selecting) return;
+      const hit = getCellFromPoint(e.clientX, e.clientY);
+      if(!hit) return;
+      const newEnd = { r:+hit.dataset.r, c:+hit.dataset.c };
+      end = newEnd;
+      paint(start, end);
+    }
+    function onPointerUp(e){
+      if(!selecting) return;
+      selecting = false;
+      const hit = getCellFromPoint(e.clientX, e.clientY);
+      if(!start) return;
+      if(!hit) { clearSelection(); start = end = null; return; }
+      end = { r:+hit.dataset.r, c:+hit.dataset.c };
+      const seq = sequence(start, end);
+      if(seq.length === 0){ clearSelection(); start = end = null; return; }
+      const word = seq.map(c=>c.textContent).join('');
+      const rev = word.split('').reverse().join('');
+      const match = placed.find(p => p.word === word || p.word === rev);
+      if(match){
+        seq.forEach(c => c.classList.add('found'));
+        addFound(match.word, wordListCol);
+      } else {
+        seq.forEach(c => { c.style.background = "#ffdede"; setTimeout(()=> c.style.background = "", 180); });
+      }
+      clearSelection();
+      start = end = null;
+    }
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+
+    function addFound(w, wlEl){
+      if(!foundList) return;
+      if([...foundList.querySelectorAll('div')].some(x => x.textContent === w)) return;
+      const el = document.createElement('div'); el.textContent = w; el.style.padding = '6px'; el.style.background = '#e8f4ff'; el.style.borderRadius = '8px'; el.style.marginTop = '6px'; foundList.appendChild(el);
+      if(gameScore) gameScore.textContent = 'Score: ' + (Number(gameScore.textContent.replace(/[^0-9]/g,'')) + w.length*10);
+      [...wlEl.children].forEach(x => { if(x.dataset && x.dataset.word === w){ x.style.textDecoration = 'line-through'; x.style.opacity = '0.5'; }});
+    }
+
+    document.getElementById('wsBackBtn').onclick = ()=>{
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      openWordSearch();
+    };
+    document.getElementById('wsResetBtn').onclick = ()=>{
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      buildWordSearch(size, label);
+    };
+
+    // update header coins display
+    refreshDisplays();
+  }
+
+  // beforeunload save
+  window.addEventListener('beforeunload', ()=> saveEconomy());
+
+  // back to dashboard button
+  const backBtn = document.getElementById('backToDashboardBtn');
+  if(backBtn){
+    backBtn.addEventListener('click', ()=>{
+      document.getElementById('gameHub').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  // expose functions used by inline attributes
+  window.closeModal = closeModal;
+  window.openGameHub = openGameHub;
+  window.openWordHunt = openWordHunt;
+  window.openWordSearch = openWordSearch;
+  window.loadWHLevel = loadWHLevel;
+  window.isLevelLocked = isLevelLocked;
+
+})();
+document.getElementById("dashBackBtn").addEventListener("click", function () {
+    document.getElementById("dashboard").style.display = "none";
+    document.getElementById("loginBox").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+</script>
+
+
+
+<script>
+(function(){
+  // progress stored in localStorage
+  const quizLevels = [
+  {id:1,title:"Level 1 - Java Basics",question:"What is the extension of a Java source file?",answer:".java",difficulty:"Beginner",xp:20,videoUrl:"https://www.youtube.com/results?search_query=java+basics+in+java+for+beginners"},
+  {id:2,title:"Level 2 - Java Basics",question:"Which keyword is used to define a class in Java?",answer:"class",difficulty:"Beginner",xp:20,videoUrl:"https://www.youtube.com/results?search_query=java+basics+in+java+for+beginners"},
+  {id:3,title:"Level 3 - Java Basics",question:"Which method is the entry point of a Java application (just the method name)?",answer:"main",difficulty:"Beginner",xp:20,videoUrl:"https://www.youtube.com/results?search_query=java+basics+in+java+for+beginners"},
+  {id:4,title:"Level 4 - Java Basics",question:"Which company originally developed Java?",answer:"sun microsystems",difficulty:"Beginner",xp:20,videoUrl:"https://www.youtube.com/results?search_query=java+basics+in+java+for+beginners"},
+  {id:5,title:"Level 5 - Java Basics",question:"What does JDK stand for?",answer:"java development kit",difficulty:"Beginner",xp:25,videoUrl:"https://www.youtube.com/results?search_query=java+basics+in+java+for+beginners"},
+  {id:6,title:"Level 6 - Variables and Data Types",question:"Which keyword is used to declare a variable that stores whole numbers in Java?",answer:"int",difficulty:"Beginner",xp:25,videoUrl:"https://www.youtube.com/results?search_query=variables+and+data+types+in+java+for+beginners"},
+  {id:7,title:"Level 7 - Variables and Data Types",question:"Which data type is used to store a single character?",answer:"char",difficulty:"Beginner",xp:25,videoUrl:"https://www.youtube.com/results?search_query=variables+and+data+types+in+java+for+beginners"},
+  {id:8,title:"Level 8 - Variables and Data Types",question:"Which keyword is used to store a true or false value?",answer:"boolean",difficulty:"Beginner",xp:25,videoUrl:"https://www.youtube.com/results?search_query=variables+and+data+types+in+java+for+beginners"},
+  {id:9,title:"Level 9 - Variables and Data Types",question:"Which data type is used to store decimal numbers with double precision?",answer:"double",difficulty:"Beginner",xp:25,videoUrl:"https://www.youtube.com/results?search_query=variables+and+data+types+in+java+for+beginners"},
+  {id:10,title:"Level 10 - Variables and Data Types",question:"What is the default value of an int field in a Java class?",answer:"0",difficulty:"Beginner",xp:30,videoUrl:"https://www.youtube.com/results?search_query=variables+and+data+types+in+java+for+beginners"},
+  {id:11,title:"Level 11 - Operators and Input",question:"Which operator is used for equality comparison in Java?",answer:"==",difficulty:"Beginner",xp:30,videoUrl:"https://www.youtube.com/results?search_query=operators+and+input+in+java+for+beginners"},
+  {id:12,title:"Level 12 - Operators and Input",question:"Which operator is used to add two numbers?",answer:"+",difficulty:"Beginner",xp:30,videoUrl:"https://www.youtube.com/results?search_query=operators+and+input+in+java+for+beginners"},
+  {id:13,title:"Level 13 - Operators and Input",question:"Which class from java.util is commonly used to take input from the user?",answer:"scanner",difficulty:"Beginner",xp:30,videoUrl:"https://www.youtube.com/results?search_query=operators+and+input+in+java+for+beginners"},
+  {id:14,title:"Level 14 - Operators and Input",question:"Which operator is used for logical AND?",answer:"&&",difficulty:"Beginner",xp:30,videoUrl:"https://www.youtube.com/results?search_query=operators+and+input+in+java+for+beginners"},
+  {id:15,title:"Level 15 - Operators and Input",question:"Which symbol is used to end a Java statement?",answer:";",difficulty:"Beginner",xp:35,videoUrl:"https://www.youtube.com/results?search_query=operators+and+input+in+java+for+beginners"},
+  {id:16,title:"Level 16 - Conditions (if, switch)",question:"Which keyword is used to write a simple conditional block in Java?",answer:"if",difficulty:"Beginner",xp:35,videoUrl:"https://www.youtube.com/results?search_query=conditions+(if,+switch)+in+java+for+beginners"},
+  {id:17,title:"Level 17 - Conditions (if, switch)",question:"Which keyword is used to provide an alternative block when an if condition is false?",answer:"else",difficulty:"Beginner",xp:35,videoUrl:"https://www.youtube.com/results?search_query=conditions+(if,+switch)+in+java+for+beginners"},
+  {id:18,title:"Level 18 - Conditions (if, switch)",question:"Which keyword is used for multi-way branching based on a single expression?",answer:"switch",difficulty:"Beginner",xp:35,videoUrl:"https://www.youtube.com/results?search_query=conditions+(if,+switch)+in+java+for+beginners"},
+  {id:19,title:"Level 19 - Conditions (if, switch)",question:"Inside a switch, which keyword is used to stop fall-through?",answer:"break",difficulty:"Beginner",xp:35,videoUrl:"https://www.youtube.com/results?search_query=conditions+(if,+switch)+in+java+for+beginners"},
+  {id:20,title:"Level 20 - Conditions (if, switch)",question:"Which keyword is used to test equality for each branch in a switch?",answer:"case",difficulty:"Beginner",xp:40,videoUrl:"https://www.youtube.com/results?search_query=conditions+(if,+switch)+in+java+for+beginners"},
+  {id:21,title:"Level 21 - Loops",question:"Which loop is best when you know the exact number of iterations?",answer:"for",difficulty:"Intermediate",xp:40,videoUrl:"https://www.youtube.com/results?search_query=loops+in+java+for+beginners"},
+  {id:22,title:"Level 22 - Loops",question:"Which loop checks the condition before executing the loop body: for, while or do-while?",answer:"while",difficulty:"Intermediate",xp:40,videoUrl:"https://www.youtube.com/results?search_query=loops+in+java+for+beginners"},
+  {id:23,title:"Level 23 - Loops",question:"Which loop executes the body at least once even if condition is false?",answer:"do-while",difficulty:"Intermediate",xp:40,videoUrl:"https://www.youtube.com/results?search_query=loops+in+java+for+beginners"},
+  {id:24,title:"Level 24 - Loops",question:"Which keyword is used to exit a loop early?",answer:"break",difficulty:"Intermediate",xp:40,videoUrl:"https://www.youtube.com/results?search_query=loops+in+java+for+beginners"},
+  {id:25,title:"Level 25 - Loops",question:"Which keyword is used to skip the current iteration and continue with the next?",answer:"continue",difficulty:"Intermediate",xp:45,videoUrl:"https://www.youtube.com/results?search_query=loops+in+java+for+beginners"},
+  {id:26,title:"Level 26 - Arrays and Strings",question:"Which keyword is used to create a new array or object in Java?",answer:"new",difficulty:"Intermediate",xp:45,videoUrl:"https://www.youtube.com/results?search_query=arrays+and+strings+in+java+for+beginners"},
+  {id:27,title:"Level 27 - Arrays and Strings",question:"What is the index of the first element in a Java array?",answer:"0",difficulty:"Intermediate",xp:45,videoUrl:"https://www.youtube.com/results?search_query=arrays+and+strings+in+java+for+beginners"},
+  {id:28,title:"Level 28 - Arrays and Strings",question:"Which property is used to get the size of an array (just the word)?",answer:"length",difficulty:"Intermediate",xp:45,videoUrl:"https://www.youtube.com/results?search_query=arrays+and+strings+in+java+for+beginners"},
+  {id:29,title:"Level 29 - Arrays and Strings",question:"Which method is used to get the length of a String object?",answer:"length()",difficulty:"Intermediate",xp:45,videoUrl:"https://www.youtube.com/results?search_query=arrays+and+strings+in+java+for+beginners"},
+  {id:30,title:"Level 30 - Arrays and Strings",question:"How do you write a string literal containing the word Java? (just the literal)",answer:"\"Java\"",difficulty:"Intermediate",xp:50,videoUrl:"https://www.youtube.com/results?search_query=arrays+and+strings+in+java+for+beginners"},
+  {id:31,title:"Level 31 - Methods and OOP Basics",question:"Which keyword is used to define a method that belongs to the class rather than an instance?",answer:"static",difficulty:"Intermediate",xp:50,videoUrl:"https://www.youtube.com/results?search_query=methods+and+oop+basics+in+java+for+beginners"},
+  {id:32,title:"Level 32 - Methods and OOP Basics",question:"Which keyword is used to create an object from a class?",answer:"new",difficulty:"Intermediate",xp:50,videoUrl:"https://www.youtube.com/results?search_query=methods+and+oop+basics+in+java+for+beginners"},
+  {id:33,title:"Level 33 - Methods and OOP Basics",question:"Which OOP concept means 'many forms'?",answer:"polymorphism",difficulty:"Intermediate",xp:50,videoUrl:"https://www.youtube.com/results?search_query=methods+and+oop+basics+in+java+for+beginners"},
+  {id:34,title:"Level 34 - Methods and OOP Basics",question:"Which OOP concept hides internal details and shows only essential features?",answer:"abstraction",difficulty:"Intermediate",xp:50,videoUrl:"https://www.youtube.com/results?search_query=methods+and+oop+basics+in+java+for+beginners"},
+  {id:35,title:"Level 35 - Methods and OOP Basics",question:"Which OOP concept refers to reusing the properties and methods of an existing class?",answer:"inheritance",difficulty:"Intermediate",xp:55,videoUrl:"https://www.youtube.com/results?search_query=methods+and+oop+basics+in+java+for+beginners"},
+  {id:36,title:"Level 36 - Classes, Objects, and Constructors",question:"What is the special method used to initialize an object when it is created?",answer:"constructor",difficulty:"Intermediate",xp:55,videoUrl:"https://www.youtube.com/results?search_query=classes,+objects,+and+constructors+in+java+for+beginners"},
+  {id:37,title:"Level 37 - Classes, Objects, and Constructors",question:"If a class name is Student, what is the name of its constructor?",answer:"student",difficulty:"Intermediate",xp:55,videoUrl:"https://www.youtube.com/results?search_query=classes,+objects,+and+constructors+in+java+for+beginners"},
+  {id:38,title:"Level 38 - Classes, Objects, and Constructors",question:"Which keyword is used inside a constructor to refer to the current object?",answer:"this",difficulty:"Intermediate",xp:55,videoUrl:"https://www.youtube.com/results?search_query=classes,+objects,+and+constructors+in+java+for+beginners"},
+  {id:39,title:"Level 39 - Classes, Objects, and Constructors",question:"Which keyword is used to call the parent class constructor?",answer:"super",difficulty:"Intermediate",xp:55,videoUrl:"https://www.youtube.com/results?search_query=classes,+objects,+and+constructors+in+java+for+beginners"},
+  {id:40,title:"Level 40 - Classes, Objects, and Constructors",question:"Which access modifier makes a member visible only within its own class?",answer:"private",difficulty:"Intermediate",xp:60,videoUrl:"https://www.youtube.com/results?search_query=classes,+objects,+and+constructors+in+java+for+beginners"},
+  {id:41,title:"Level 41 - Exceptions and Collections",question:"Which keyword is used to start a block of code that may throw an exception?",answer:"try",difficulty:"Advanced",xp:60,videoUrl:"https://www.youtube.com/results?search_query=exceptions+and+collections+in+java+for+beginners"},
+  {id:42,title:"Level 42 - Exceptions and Collections",question:"Which keyword is used to handle an exception?",answer:"catch",difficulty:"Advanced",xp:60,videoUrl:"https://www.youtube.com/results?search_query=exceptions+and+collections+in+java+for+beginners"},
+  {id:43,title:"Level 43 - Exceptions and Collections",question:"Which keyword is used to execute code whether an exception occurs or not?",answer:"finally",difficulty:"Advanced",xp:60,videoUrl:"https://www.youtube.com/results?search_query=exceptions+and+collections+in+java+for+beginners"},
+  {id:44,title:"Level 44 - Exceptions and Collections",question:"Name the base class for all exceptions in Java (just the class name).",answer:"exception",difficulty:"Advanced",xp:60,videoUrl:"https://www.youtube.com/results?search_query=exceptions+and+collections+in+java+for+beginners"},
+  {id:45,title:"Level 45 - Exceptions and Collections",question:"Which common interface in java.util is used to represent a growable list?",answer:"list",difficulty:"Advanced",xp:65,videoUrl:"https://www.youtube.com/results?search_query=exceptions+and+collections+in+java+for+beginners"},
+  {id:46,title:"Level 46 - Advanced / Misc",question:"Which package is imported by default in every Java program?",answer:"java.lang",difficulty:"Advanced",xp:65,videoUrl:"https://www.youtube.com/results?search_query=advanced+/+misc+in+java+for+beginners"},
+  {id:47,title:"Level 47 - Advanced / Misc",question:"Which keyword is used to prevent a variable's value from being changed once assigned?",answer:"final",difficulty:"Advanced",xp:65,videoUrl:"https://www.youtube.com/results?search_query=advanced+/+misc+in+java+for+beginners"},
+  {id:48,title:"Level 48 - Advanced / Misc",question:"Which keyword is used to create a constant that cannot be extended or overridden for classes or methods?",answer:"final",difficulty:"Advanced",xp:65,videoUrl:"https://www.youtube.com/results?search_query=advanced+/+misc+in+java+for+beginners"},
+  {id:49,title:"Level 49 - Advanced / Misc",question:"Which keyword is used to implement multiple inheritance of type in Java?",answer:"interface",difficulty:"Advanced",xp:65,videoUrl:"https://www.youtube.com/results?search_query=advanced+/+misc+in+java+for+beginners"},
+  {id:50,title:"Level 50 - Advanced / Misc",question:"Which method is called automatically when an object is converted to a string (just the method name)?",answer:"toString",difficulty:"Advanced",xp:70,videoUrl:"https://www.youtube.com/results?search_query=advanced+/+misc+in+java+for+beginners"}
+];
+
+// Topic-based Java video links for quiz help
+const QUIZ_VIDEO_LINKS = {
+  basics: "https://www.youtube.com/watch?v=A74TOX803D0",
+  oop: "https://www.youtube.com/watch?v=8cm1x4bC610",
+  inheritance: "https://www.youtube.com/watch?v=0sWpjUvbGcQ",
+  access: "https://www.youtube.com/watch?v=6pInAIqAZ-I",
+  types: "https://www.youtube.com/watch?v=eIrMbAQSU34",
+  scanner: "https://www.youtube.com/watch?v=YLv0kc_rJxE",
+  loops: "https://www.youtube.com/watch?v=s2XUFAjvKas",
+  exceptions: "https://www.youtube.com/watch?v=6b2BY6pKqvE",
+  files: "https://www.youtube.com/watch?v=5u8Wwgmd2pM",
+  collections: "https://www.youtube.com/watch?v=GL7vC8D1Bd8",
+  threads: "https://www.youtube.com/watch?v=5u6gk0Sw5i4"
+};
+const QUIZ_DEFAULT_VIDEO = QUIZ_VIDEO_LINKS.basics;
+
+function getQuizVideoLink(lvl){
+  const text = ((lvl.title || "") + " " + (lvl.question || "")).toLowerCase();
+
+  if (text.includes("thread")) return QUIZ_VIDEO_LINKS.threads;
+  if (text.includes("arraylist") || text.includes("collection") || text.includes("list"))
+    return QUIZ_VIDEO_LINKS.collections;
+  if (text.includes("filewriter") || text.includes("file "))
+    return QUIZ_VIDEO_LINKS.files;
+  if (text.includes("exception") || text.includes("try") || text.includes("catch"))
+    return QUIZ_VIDEO_LINKS.exceptions;
+  if (text.includes("loop") || text.includes("for loop") || text.includes("while"))
+    return QUIZ_VIDEO_LINKS.loops;
+  if (text.includes("scanner") || text.includes("input"))
+    return QUIZ_VIDEO_LINKS.scanner;
+  if (text.includes("int") || text.includes("double") || text.includes("boolean") || text.includes("char"))
+    return QUIZ_VIDEO_LINKS.types;
+  if (text.includes("extends") || text.includes("inheritance") || text.includes("super "))
+    return QUIZ_VIDEO_LINKS.inheritance;
+  if (text.includes("private") || text.includes("public") || text.includes("protected"))
+    return QUIZ_VIDEO_LINKS.access;
+  if (text.includes("class") || text.includes("object") || text.includes("constructor"))
+    return QUIZ_VIDEO_LINKS.oop;
+
+  // Fallback: general Java basics
+  return QUIZ_DEFAULT_VIDEO;
+}
+
+
+function calculateQuizLevel(xp){
+  xp = Number(xp) || 0;
+  return Math.floor(xp / 50) + 1;
+}
+
+  const PROGRESS_KEY = "cq_quiz_progress_v1";
+
+  let progress = loadProgress();
+
+  function loadProgress(){
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      if (!raw) return { xp: 0, level: 1, unlocked: 1, completed: [] };
+      const obj = JSON.parse(raw);
+      obj.xp = obj.xp || 0;
+      obj.level = obj.level || 1;
+      obj.unlocked = obj.unlocked || 1;
+      obj.completed = Array.isArray(obj.completed) ? obj.completed : [];
+      return obj;
+    } catch(e){
+      return { xp: 0, level: 1, unlocked: 1, completed: [] };
+    }
+  }
+
+  function saveProgress(){
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  }
+
+  let overlay = null;
+  let bodyEl = null;
+
+  function ensureOverlay(){
+    if (overlay) return;
+    overlay = document.createElement("div");
+    overlay.className = "cq-quiz-overlay";
+    overlay.innerHTML = `
+      <div class="cq-quiz-card">
+        <div class="cq-quiz-header">
+          <div class="cq-quiz-title">CodeQuest Quiz</div>
+          <button class="cq-quiz-close" id="cqQuizCloseBtn">×</button>
+        </div>
+        <div class="cq-quiz-body" id="cqQuizBody"></div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    bodyEl = overlay.querySelector("#cqQuizBody");
+    overlay.querySelector("#cqQuizCloseBtn").addEventListener("click", closeOverlay);
+    overlay.addEventListener("click", function(e){
+      if (e.target === overlay) closeOverlay();
+    });
+  }
+
+  function closeOverlay(){
+    if (overlay) overlay.style.display = "none";
+  }
+
+  function openOverlay(){
+    ensureOverlay();
+    overlay.style.display = "flex";
+  }
+
+  function openQuizSection(){
+    openOverlay();
+    renderLevelList();
+  }
+
+  function renderLevelList(){
+    const currentUnlocked = progress.unlocked || 1;
+    let html = "";
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="font-size:13px;color:#98a2c6;">
+        XP: <strong>${progress.xp}</strong> • Level: <strong>${progress.level}</strong>
+      </div>
+      <button class="btn ghost" id="cqResetProgress" style="font-size:11px;padding:4px 10px;border-radius:999px;">Reset Progress</button>
+    </div>`;
+    html += '<div class="cq-level-grid">';
+    quizLevels.forEach((lvl, idx) => {
+      const unlocked = lvl.id <= currentUnlocked;
+      html += `
+        <div class="cq-level-card ${unlocked ? "" : "cq-level-locked"}" data-idx="${idx}">
+          <div class="cq-level-title">Level ${lvl.id}</div>
+          <div class="cq-level-sub">${lvl.title}</div>
+          <div class="cq-level-meta">${lvl.difficulty} • ${lvl.xp} XP</div>
+          <div class="cq-level-lock">${unlocked ? "Start →" : "Locked 🔒"}</div>
+        </div>
+      `;
+    });
+    html += "</div>";
+    bodyEl.innerHTML = html;
+
+    bodyEl.querySelectorAll(".cq-level-card").forEach(card => {
+      card.addEventListener("click", function(){
+        const idx = Number(card.getAttribute("data-idx"));
+        const lvl = quizLevels[idx];
+        if (lvl.id > (progress.unlocked || 1)) {
+          return; // locked
+        }
+        renderQuestion(idx);
+      });
+    });
+
+    const resetBtn = bodyEl.querySelector("#cqResetProgress");
+    if (resetBtn){
+      resetBtn.addEventListener("click", function(){
+        if (confirm("Reset your quiz progress?")) {
+          progress = { xp: 0, level: 1, unlocked: 1, completed: [] };
+          saveProgress();
+          renderLevelList();
+        }
+      });
+    }
+  }
+
+  function renderQuestion(index){
+    const lvl = quizLevels[index];
+    let html = "";
+    html += `<div class="cq-quiz-meta">
+      Level ${lvl.id} • ${lvl.difficulty} • ${lvl.xp} XP
+    </div>`;
+    html += `<div class="cq-quiz-question">${lvl.question}</div>`;
+    html += `
+      <textarea id="cqAnswer" class="cq-quiz-textarea" placeholder="Type your answer here..."></textarea>
+      <div class="cq-quiz-controls">
+        <button class="btn primary" id="cqSubmit">Submit</button>
+        <button class="btn ghost" id="cqBackLevels">Back to Levels</button>
+      </div>
+      <div id="cqMsg" class="cq-quiz-msg"></div>
+      <div id="cqLecture" class="cq-quiz-lecture" style="display:none;"></div>
+    `;
+    bodyEl.innerHTML = html;
+
+    bodyEl.querySelector("#cqBackLevels").addEventListener("click", renderLevelList);
+    bodyEl.querySelector("#cqSubmit").addEventListener("click", function(){
+      handleSubmit(index);
+    });
+  }
+
+  function normalize(s){
+    return (s || "").toString().trim().toLowerCase();
+  }
+
+  function handleSubmit(index){
+    const lvl = quizLevels[index];
+    const ansEl = bodyEl.querySelector("#cqAnswer");
+    const msgEl = bodyEl.querySelector("#cqMsg");
+    const lecEl = bodyEl.querySelector("#cqLecture");
+    const userAns = normalize(ansEl.value);
+    const correctAns = normalize(lvl.answer);
+
+    if (!userAns){
+      msgEl.textContent = "Type your answer first.";
+      msgEl.style.color = "#ff6b6b";
+      return;
+    }
+
+    // Simple check: exact or contains correct answer
+    const ok = (userAns === correctAns) || userAns.includes(correctAns);
+
+    if (!ok){
+      msgEl.textContent = "Incorrect. Watch the lecture below and try again.";
+      msgEl.style.color = "#ff6b6b";
+      const videoUrl = getQuizVideoLink(lvl);
+      lecEl.style.display = "block";
+      lecEl.innerHTML = `
+        <div style="margin-bottom:6px;">Recommended video for this question:</div>
+        <a href="${videoUrl}" target="_blank" rel="noopener" style="color:#4da3ff;text-decoration:underline;font-size:16px;">
+          ▶ Watch video on YouTube
+        </a>
+      `;
+      return;
+    }
+
+    msgEl.textContent = `Correct! You earned +${lvl.xp} XP.`;
+    msgEl.style.color = "#00d884";
+    lecEl.style.display = "none";
+    lecEl.innerHTML = "";
+
+    // Update progress only first time
+    if (!progress.completed.includes(lvl.id)){
+      progress.completed.push(lvl.id);
+      progress.xp += lvl.xp;
+      progress.level = Math.floor(progress.xp / 100) + 1;
+      if (progress.unlocked < lvl.id + 1){
+        progress.unlocked = lvl.id + 1;
+      }
+      saveProgress();
+    }
+
+    // small XP popup
+    const pop = document.createElement("div");
+    pop.className = "rewardFloat";
+    pop.textContent = "+" + lvl.xp + " XP";
+    document.body.appendChild(pop);
+    setTimeout(() => pop.remove(), 900);
+
+    // After correct, small delay then go back to levels
+    setTimeout(renderLevelList, 900);
+  }
+
+  // Make function globally available for Quiz card
+  window.openQuizSection = openQuizSection;
+
+  // Turn "Back" button into Logout label after DOM ready
+  document.addEventListener("DOMContentLoaded", function(){
+    const btn = document.getElementById("dashBackBtn");
+    if (btn){
+      btn.textContent = "Logout";
+      btn.title = "Logout and go back to login";
+      btn.addEventListener("click", function(){
+        // Clear just quiz progress on logout to allow clean start
+        localStorage.removeItem(PROGRESS_KEY);
+        progress = { xp: 0, level: 1, unlocked: 1, completed: [] };
+      });
+    }
+  });
+})();
+</script>
+
+
+
+
+
+<script>
+// Java Compiler front-end logic: interactive console with single Run button, timer & history
+(function(){
+  let codeEditorInstance = null;
+  let codingTimerInterval = null;
+  let codingStartTime = null;
+  let historyItems = [];
+  const HISTORY_KEY = "cq_java_history_v1";
+
+  // For interactive console
+  let ws = null;
+  let consoleBuffer = "";
+  let lastSentIndex = 0;
+  let programRunning = false;
+  let inputStart = 0;
+
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+
+  function startCodingTimer(){
+    const timerEl = document.getElementById("codingTimer");
+    if (!timerEl) return;
+    codingStartTime = Date.now();
+    timerEl.textContent = "00:00";
+    if (codingTimerInterval){
+      clearInterval(codingTimerInterval);
+    }
+    codingTimerInterval = setInterval(function(){
+      const diff = Math.floor((Date.now() - codingStartTime) / 1000);
+      const m = Math.floor(diff / 60);
+      const s = diff % 60;
+      timerEl.textContent = pad(m) + ":" + s.toString().padStart(2,"0");
+    }, 1000);
+  }
+
+  function loadHistory(){
+    try{
+      const raw = localStorage.getItem(HISTORY_KEY);
+      historyItems = raw ? (JSON.parse(raw) || []) : [];
+    } catch(e){
+      historyItems = [];
+    }
+    renderHistory();
+  }
+
+  function saveHistory(){
+    try{
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+    }catch(e){}
+  }
+
+  // Clear all saved history (used by "Reset History" button)
+  window.resetHistory = function(){
+    historyItems = [];
+    saveHistory();
+    renderHistory();
+  };
+
+  function addHistoryItem(code){
+    if (!code || !code.trim()) return;
+    const item = {
+      id: Date.now(),
+      ts: new Date().toLocaleTimeString(),
+      code: code
+    };
+    historyItems.unshift(item);
+    if (historyItems.length > 10) historyItems.length = 10;
+    saveHistory();
+    renderHistory();
+  }
+
+  function renderHistory(){
+    const container = document.getElementById("codeHistory");
+    const countEl = document.getElementById("historyCount");
+    if (countEl) countEl.textContent = historyItems.length.toString();
+    if (!container) return;
+    if (!historyItems.length){
+      container.innerHTML = '<div style="opacity:.7;">No history yet. Run code to see history.</div>';
+      return;
+    }
+    const parts = historyItems.map(function(item){
+      const safeSnippet = item.code.replace(/</g,"&lt;").split("\n").slice(0,3).join("\n");
+      return (
+        '<div style="border-bottom:1px solid #222; padding:6px 0; cursor:pointer;" data-id="'+item.id+'">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">' +
+            '<span style="opacity:.85;">Run at '+ item.ts +'</span>' +
+            '<span style="opacity:.7;">Click to load</span>' +
+          '</div>' +
+          '<pre style="margin:4px 0 0 0; white-space:pre-wrap; max-height:60px; overflow:hidden; opacity:.9;">'+ safeSnippet +'</pre>' +
+        '</div>'
+      );
+    });
+    container.innerHTML = parts.join("");
+    Array.from(container.querySelectorAll("[data-id]")).forEach(function(el){
+      el.addEventListener("click", function(){
+        const id = Number(el.getAttribute("data-id"));
+        const found = historyItems.find(function(it){ return it.id === id; });
+        if (found && codeEditorInstance){
+          codeEditorInstance.setValue(found.code);
+          codeEditorInstance.focus();
+        }
+      });
+    });
+  }
+
+  function getConsoleEl(){
+    return document.getElementById("codeIO");
+  }
+
+  function syncConsole(){
+    const io = getConsoleEl();
+    if (io) io.value = consoleBuffer;
+  }
+
+  function appendToConsole(text){
+    consoleBuffer += text;
+    syncConsole();
+    // move caret to end and mark new input start
+    const io = getConsoleEl();
+    if (io){
+      io.selectionStart = io.selectionEnd = io.value.length;
+    }
+    inputStart = consoleBuffer.length;
+  }
+
+  function clearConsole(){
+    consoleBuffer = "";
+    lastSentIndex = 0;
+    inputStart = 0;
+    syncConsole();
+  }
+
+  function setRunStatus(text){
+    const el = document.getElementById("runStatus");
+    if (el) el.textContent = text || "";
+  }
+
+  // Initialize CodeMirror editor
+  window.initCodeEditor = function(){
+    const editorHost = document.getElementById("codeEditor");
+    if (!editorHost) return;
+    if (!codeEditorInstance && window.CodeMirror){
+      const defaultCode =
+`import java.util.*;
+class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("ENTER A:");
+        int a = sc.nextInt();
+        System.out.print("ENTER B:");
+        int b = sc.nextInt();
+        System.out.println("A+B:" + (a + b));
+    }
+}`;
+      codeEditorInstance = CodeMirror(editorHost, {
+        value: defaultCode,
+        mode: "text/x-java",
+        theme: "dracula",
+        lineNumbers: true,
+        indentUnit: 4,
+        tabSize: 4,
+        lineWrapping: true
+      });
+      setTimeout(function(){ codeEditorInstance.refresh(); }, 50);
+    }
+    startCodingTimer();
+    loadHistory();
+
+    // Setup console key handling for interactive input
+    const io = getConsoleEl();
+    if (io && !io._cqHooked){
+      io._cqHooked = true;
+      io.addEventListener("keydown", function(ev){
+        if (!programRunning) return;
+
+        const len = io.value.length;
+
+        // Lock cursor to the end / input area
+        if (io.selectionStart < inputStart || io.selectionEnd < inputStart){
+          io.selectionStart = io.selectionEnd = len;
+        }
+
+        // Block navigation keys (no moving around in terminal)
+        if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","PageUp","PageDown"].includes(ev.key)){
+          ev.preventDefault();
+          io.selectionStart = io.selectionEnd = len;
+          return;
+        }
+
+        // Prevent deleting past output
+        if (ev.key === "Backspace"){
+          if (io.selectionStart <= inputStart){
+            ev.preventDefault();
+            return;
+          }
+        }
+
+        if (ev.key === "Enter"){
+          ev.preventDefault();
+          const current = io.value;
+          // Only treat the part after inputStart as user input
+          const raw = current.slice(inputStart);
+          const toSend = raw + "\n";
+
+          // Freeze what user typed into the console buffer (append newline)
+          consoleBuffer = current + "\n";
+          syncConsole();
+          inputStart = consoleBuffer.length;
+          lastSentIndex = inputStart;
+
+          if (ws && ws.readyState === WebSocket.OPEN){
+            ws.send(JSON.stringify({ type: "stdin", data: toSend }));
+          }
+          return;
+        }
+      });
+    }
+  };
+
+  function closeWs(){
+    if (ws){
+      try{ ws.close(); }catch(e){}
+    }
+    ws = null;
+    programRunning = false;
+    const btn = document.getElementById("runBtn");
+    if (btn){
+      btn.disabled = false;
+      btn.textContent = "▶ Run";
+    }
+  }
+
+  window.runJavaCode = function(){
+    if (!codeEditorInstance && window.initCodeEditor){
+      window.initCodeEditor();
+    }
+    let code = codeEditorInstance ? codeEditorInstance.getValue() : "";
+    // Clean Unicode junk so javac doesn't see illegal characters
+    code = code
+      .replace(/\u00A0/g, " ")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "");
+    if (!code.trim()){
+      appendToConsole("Please type some Java code first.\n");
+      return;
+    }
+
+    if (ws && ws.readyState === WebSocket.OPEN){
+      appendToConsole("\nA program is already running. Please wait...\n");
+      return;
+    }
+
+    startCodingTimer();
+    clearConsole();
+    setRunStatus("Compiling your code...");
+    const btn = document.getElementById("runBtn");
+    if (btn){
+      btn.disabled = true;
+      btn.textContent = "Running...";
+    }
+    programRunning = true;
+    lastSentIndex = 0;
+
+    try{
+      ws = new WebSocket("ws://localhost:5000/java");
+    } catch(e){
+      appendToConsole("Unable to connect to Java backend WebSocket. Make sure it is running.\n");
+      setRunStatus("Connection failed");
+      if (btn){
+        btn.disabled = false;
+        btn.textContent = "▶ Run";
+      }
+      programRunning = false;
+      return;
+    }
+
+    ws.onopen = function(){
+      const payload = { type: "start", code: code };
+      ws.send(JSON.stringify(payload));
+      appendToConsole("Compiling your program...\n");
+      addHistoryItem(code);
+    };
+
+    ws.onmessage = function(evt){
+      let msg;
+      try{
+        msg = JSON.parse(evt.data);
+      } catch(e){
+        appendToConsole(String(evt.data));
+        return;
+      }
+      if (msg.type === "output"){
+        appendToConsole(msg.data || "");
+      } else if (msg.type === "status"){
+        const statusText = msg.data || "";
+        setRunStatus(statusText);
+        if (statusText.toLowerCase().includes("running program")) {
+          appendToConsole("\nCompilation successful. If your program needs input, type it here and press Enter.\n");
+        }
+      } else if (msg.type === "end"){
+        appendToConsole("\n=== Code Execution Successful ===\n");
+        setRunStatus("Program finished");
+        closeWs();
+      } else if (msg.type === "error"){
+        appendToConsole((msg.data || "Unknown error") + "\n");
+        setRunStatus("Error");
+        closeWs();
+      }
+    };
+
+    ws.onerror = function(){
+      appendToConsole("WebSocket error. Check backend.\n");
+      setRunStatus("Connection error");
+      closeWs();
+    };
+
+    ws.onclose = function(){
+      programRunning = false;
+      const btn = document.getElementById("runBtn");
+      if (btn){
+        btn.disabled = false;
+        btn.textContent = "▶ Run";
+      }
+    };
+  };
+
+  // Back button from coding section to dashboard
+  window.backToDashboardFromCoding = function(){
+    const codSec = document.getElementById("codingSection");
+    const dash = document.getElementById("dashboard");
+    if (codSec) codSec.style.display = "none";
+    if (dash) dash.style.display = "block";
+    window.scrollTo(0,0);
+  };
+})();
+</script>
+
+<script>
+function openCodingMenu(){
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('codingMenu').style.display = 'block';
+  window.scrollTo(0,0);
+}
+
+function backToDashboard(){
+  document.getElementById('codingMenu').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  window.scrollTo(0,0);
+}
+
+function openJavaCompiler(){
+  document.getElementById('codingMenu').style.display='none';
+  document.getElementById('codingSection').style.display='block';
+  if(typeof initCodeEditor==='function') initCodeEditor();
+}
+
+function backToCodingMenu(){
+  document.getElementById('codingSection').style.display='none';
+  document.getElementById('codingMenu').style.display='block';
+}
+</script>
+
+
+<!-- NOTES VIEWER SECTION -->
+<div id="notesSection" style="display:none; text-align:center;">
+  <h2 style="color:white; margin-top:20px;">Java Notes</h2>
+  <iframe src="FULL JAVA NOTES.pdf"
+          style="width:90%; height:80vh; border:2px solid #fff; border-radius:12px;"></iframe>
+  <br><br>
+  <button class="btn" onclick="closeNotes()">⬅ Back to Coding Hub</button>
+</div>
+
+<script>
+function openNotes(){
+  var hub = document.getElementById("codingMenu");
+  var notes = document.getElementById("notesSection");
+  if (hub) hub.style.display = "none";
+  if (notes) notes.style.display = "block";
+}
+function closeNotes(){
+  var hub = document.getElementById("codingMenu");
+  var notes = document.getElementById("notesSection");
+  if (notes) notes.style.display = "none";
+  if (hub) hub.style.display = "block";
+}
+</script>
+
+
+<!-- Extra auth wiring (no-demo, register + forgot password) -->
+<script>
+(function(){
+  const API_BASE = window.API_BASE_URL || "http://localhost:5000";
+
+  function switchView(view) {
+    const loginBox = document.getElementById("loginBox");
+    const regBox = document.getElementById("registerBox");
+    const forgotBox = document.getElementById("forgotBox");
+
+    if (loginBox) loginBox.style.display = (view === "login") ? "block" : "none";
+    if (regBox) regBox.style.display = (view === "register") ? "block" : "none";
+    if (forgotBox) forgotBox.style.display = (view === "forgot") ? "block" : "none";
+  }
+
+  async function apiPost(path, body) {
+    const res = await fetch(API_BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    });
+    let data = null;
+    try { data = await res.json(); } catch(e) { /* ignore */ }
+    if (!res.ok) {
+      const msg = (data && data.message) || ("Request failed (" + res.status + ")");
+      throw new Error(msg);
+    }
+    return data || {};
+  }
+
+  function attachLogin() {
+    const btnOld = document.getElementById("loginBtn");
+    if (!btnOld) return;
+    const loginMsg = document.getElementById("loginMsg");
+
+    // Remove any old listeners by cloning the button
+    const btn = btnOld.cloneNode(true);
+    btn.id = "loginBtn";
+    btnOld.parentNode.replaceChild(btn, btnOld);
+
+    const demoBtn = document.getElementById("demoLogin");
+    if (demoBtn && demoBtn.parentNode) {
+      demoBtn.parentNode.removeChild(demoBtn);
+    }
+
+    btn.addEventListener("click", async function() {
+      const emailEl = document.getElementById("loginEmail");
+      const passEl = document.getElementById("loginPass");
+      const email = (emailEl && emailEl.value.trim().toLowerCase()) || "";
+      const pass = (passEl && passEl.value) || "";
+      if (!email || !pass) {
+        if (loginMsg) loginMsg.textContent = "Enter both email and password";
+        return;
+      }
+
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = "Logging in...";
+
+      try {
+        const data = await apiPost("/auth/login", { email, password: pass });
+        if (data.token) {
+          localStorage.setItem("auth_token", data.token);
+        }
+        sessionStorage.setItem("user_email", email);
+        if (loginMsg) loginMsg.textContent = "Login successful!";
+        // show dashboard
+        const loginBox = document.getElementById("loginBox");
+        const regBox = document.getElementById("registerBox");
+        const forgotBox = document.getElementById("forgotBox");
+        const dash = document.getElementById("dashboard");
+        if (loginBox) loginBox.style.display = "none";
+        if (regBox) regBox.style.display = "none";
+        if (forgotBox) forgotBox.style.display = "none";
+        if (dash) {
+          dash.style.display = "block";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      } catch (err) {
+        console.error(err);
+        if (loginMsg) loginMsg.textContent = err.message || "Login failed";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    });
+  }
+
+  function attachRegister() {
+    const regBtn = document.getElementById("registerBtn");
+    const msgEl = document.getElementById("registerMsg");
+    const backBtn = document.getElementById("regBackToLogin");
+    if (!regBtn) return;
+
+    regBtn.addEventListener("click", async function() {
+      const name = (document.getElementById("regName") || {}).value || "";
+      const email = ((document.getElementById("regEmail") || {}).value || "").trim().toLowerCase();
+      const pass = (document.getElementById("regPass") || {}).value || "";
+      const pass2 = (document.getElementById("regPass2") || {}).value || "";
+      if (!email || !pass) {
+        if (msgEl) msgEl.textContent = "Email and password are required";
+        return;
+      }
+      if (pass !== pass2) {
+        if (msgEl) msgEl.textContent = "Passwords do not match";
+        return;
+      }
+
+      regBtn.disabled = true;
+      const oldText = regBtn.textContent;
+      regBtn.textContent = "Creating...";
+
+      try {
+        const data = await apiPost("/auth/register", { name, email, password: pass });
+        if (msgEl) msgEl.textContent = data.message || "Registration successful";
+        // After register, go back to login and prefill email
+        const loginEmail = document.getElementById("loginEmail");
+        if (loginEmail) loginEmail.value = email;
+        switchView("login");
+      } catch (err) {
+        console.error(err);
+        if (msgEl) msgEl.textContent = err.message || "Registration failed";
+      } finally {
+        regBtn.disabled = false;
+        regBtn.textContent = oldText;
+      }
+    });
+
+    if (backBtn) {
+      backBtn.addEventListener("click", function() {
+        switchView("login");
+      });
+    }
+  }
+
+  function attachForgot() {
+    const sendBtn = document.getElementById("forgotSendOtpBtn");
+    const verifyBtn = document.getElementById("forgotVerifyBtn");
+    const msgEl = document.getElementById("forgotMsg");
+    const back1 = document.getElementById("forgotBackToLogin1");
+    const back2 = document.getElementById("forgotBackToLogin2");
+    const stepEmail = document.getElementById("forgotStepEmail");
+    const stepOtp = document.getElementById("forgotStepOtp");
+
+    if (!sendBtn || !verifyBtn) return;
+
+    function goLogin() {
+      switchView("login");
+      if (msgEl) msgEl.textContent = "";
+      if (stepEmail) stepEmail.style.display = "block";
+      if (stepOtp) stepOtp.style.display = "none";
+    }
+
+    if (back1) back1.addEventListener("click", goLogin);
+    if (back2) back2.addEventListener("click", goLogin);
+
+    sendBtn.addEventListener("click", async function() {
+      const email = ((document.getElementById("forgotEmail") || {}).value || "").trim().toLowerCase();
+      if (!email) {
+        if (msgEl) msgEl.textContent = "Please enter your registered email";
+        return;
+      }
+      sendBtn.disabled = true;
+      const oldText = sendBtn.textContent;
+      sendBtn.textContent = "Sending...";
+
+      try {
+        const data = await apiPost("/auth/forgot/start", { email });
+        if (msgEl) msgEl.textContent =
+          (data && data.message) || "If this email exists, an OTP has been generated";
+        if (stepEmail) stepEmail.style.display = "none";
+        if (stepOtp) stepOtp.style.display = "block";
+      } catch (err) {
+        console.error(err);
+        if (msgEl) msgEl.textContent = err.message || "Could not send OTP";
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = oldText;
+      }
+    });
+
+    verifyBtn.addEventListener("click", async function() {
+      const email = ((document.getElementById("forgotEmail") || {}).value || "").trim().toLowerCase();
+      const otp = (document.getElementById("forgotOtp") || {}).value || "";
+      const newPass = (document.getElementById("forgotNewPass") || {}).value || "";
+      const newPass2 = (document.getElementById("forgotNewPass2") || {}).value || "";
+
+      if (!email || !otp || !newPass) {
+        if (msgEl) msgEl.textContent = "Fill email, OTP and new password";
+        return;
+      }
+      if (newPass !== newPass2) {
+        if (msgEl) msgEl.textContent = "New passwords do not match";
+        return;
+      }
+
+      verifyBtn.disabled = true;
+      const oldText = verifyBtn.textContent;
+      verifyBtn.textContent = "Resetting...";
+
+      try {
+        const data = await apiPost("/auth/forgot/verify", {
+          email,
+          otp,
+          newPassword: newPass
+        });
+        if (msgEl) msgEl.textContent =
+          (data && data.message) || "Password reset successful";
+        // go back to login
+        const loginEmail = document.getElementById("loginEmail");
+        if (loginEmail) loginEmail.value = email;
+        switchView("login");
+      } catch (err) {
+        console.error(err);
+        if (msgEl) msgEl.textContent = err.message || "Could not reset password";
+      } finally {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = oldText;
+      }
+    });
+  }
+
+  function attachNavLinks() {
+    const goReg = document.getElementById("goRegister");
+    const goForgot = document.getElementById("goForgot");
+    if (goReg) {
+      goReg.addEventListener("click", function() {
+        switchView("register");
+      });
+    }
+    if (goForgot) {
+      goForgot.addEventListener("click", function() {
+        switchView("forgot");
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    attachLogin();
+    attachRegister();
+    attachForgot();
+    attachNavLinks();
+  });
+})();
+</script>
+
+</body>
+</html>
